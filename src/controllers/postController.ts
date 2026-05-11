@@ -4,7 +4,6 @@ import User from '../models/User';
 
 export const createPost = async (req: Request, res: Response) => {
   const { communityId, communityImageURL, postData, userId, username, selectedFile } = req.body;
-
   try {
     const newPost = new Post({
       communityId,
@@ -15,9 +14,8 @@ export const createPost = async (req: Request, res: Response) => {
       body: postData.body,
       numberOfComments: 0,
       voteStatus: 0,
-      imageURL: selectedFile ? "dummy_image_url" : "" // Placeholder for image upload logic
+      imageURL: selectedFile ? "dummy_image_url" : ""
     });
-
     await newPost.save();
     res.status(201).json(newPost);
   } catch (error) {
@@ -29,9 +27,7 @@ export const getPosts = async (req: Request, res: Response) => {
   const { communityId } = req.query;
   try {
     let query = {};
-    if (communityId) {
-      query = { communityId };
-    }
+    if (communityId) query = { communityId };
     const posts = await Post.find(query).sort({ createdAt: -1 });
     res.status(200).json(posts);
   } catch (error) {
@@ -43,9 +39,7 @@ export const getPostById = async (req: Request, res: Response) => {
   const { postId } = req.params;
   try {
     const post = await Post.findById(postId);
-    if (!post) {
-      return res.status(404).json({ message: 'Post not found' });
-    }
+    if (!post) return res.status(404).json({ message: 'Post not found' });
     res.status(200).json(post);
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
@@ -56,43 +50,107 @@ export const deletePost = async (req: Request, res: Response) => {
   const { postId } = req.params;
   try {
     const post = await Post.findByIdAndDelete(postId);
-    if (!post) {
-      return res.status(404).json({ message: 'Post not found' });
-    }
+    if (!post) return res.status(404).json({ message: 'Post not found' });
     res.status(200).json({ message: 'Post deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
   }
 };
 
-export const votePost = async (req: Request, res: Response) => {
-  const { postId, communityId, voteValue, userId } = req.body;
-
+export const handlePostVote = async (req: Request, res: Response) => {
+  const { postId, userId, voteValue, communityId } = req.body;
   try {
     const post = await Post.findById(postId);
-    if (!post) {
-      return res.status(404).json({ message: 'Post not found' });
+    if (!post) return res.status(404).json({ message: 'Post not found' });
+
+    const user = await User.findOne({ uid: userId });
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const existingVote = user.postVotes.find(v => v.postId === postId);
+    let voteChange = voteValue;
+
+    if (!existingVote) {
+      user.postVotes.push({ postId, communityId, voteValue });
+      voteChange = voteValue;
+    } else {
+      if (existingVote.voteValue === voteValue) {
+        user.postVotes = user.postVotes.filter(v => v.postId !== postId);
+        voteChange = -voteValue;
+      } else {
+        existingVote.voteValue = voteValue;
+        voteChange = 2 * voteValue;
+      }
     }
 
-    // Logic for voting (simulating Firebase transaction)
-    // In a real app, you'd check if the user already voted
-    post.voteStatus += voteValue;
+    post.voteStatus += voteChange;
     await post.save();
+    await user.save();
 
-    await User.findOneAndUpdate(
+    res.status(200).json({ voteStatus: post.voteStatus });
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const savePost = async (req: Request, res: Response) => {
+  const { userId, postId, communityId, postTitle, communityImageURL } = req.body;
+  try {
+    const user = await User.findOneAndUpdate(
       { uid: userId },
-      {
-        $push: {
-          postVotes: {
-            postId,
-            communityId,
-            voteValue
-          }
-        }
-      }
+      { $push: { savedPosts: { postId, communityId, postTitle, communityImageURL: communityImageURL || "" } } },
+      { new: true }
     );
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.status(200).json({ message: 'Post saved successfully' });
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
 
-    res.status(200).json(post);
+export const unsavePost = async (req: Request, res: Response) => {
+  const { userId, postId } = req.body;
+  try {
+    const user = await User.findOneAndUpdate(
+      { uid: userId },
+      { $pull: { savedPosts: { postId } } },
+      { new: true }
+    );
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.status(200).json({ message: 'Post unsaved successfully' });
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const getSavedPosts = async (req: Request, res: Response) => {
+  const { userId } = req.params;
+  try {
+    const user = await User.findOne({ uid: userId });
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.status(200).json(user.savedPosts);
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const getPostVotes = async (req: Request, res: Response) => {
+  const { userId } = req.params;
+  try {
+    const user = await User.findOne({ uid: userId });
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.status(200).json(user.postVotes);
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const getCommunityPostVotes = async (req: Request, res: Response) => {
+  const { userId, communityId } = req.params;
+  try {
+    const user = await User.findOne({ uid: userId });
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    const votes = user.postVotes.filter(v => v.communityId === communityId);
+    res.status(200).json(votes);
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
   }

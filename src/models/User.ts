@@ -15,6 +15,12 @@ export interface IUser extends Document {
     communityId: string;
     voteValue: number;
   }[];
+  savedPosts: {
+    postId: string;
+    communityId: string;
+    postTitle: string;
+    communityImageURL: string;
+  }[];
 }
 
 const UserSchema: Schema = new Schema({
@@ -31,6 +37,12 @@ const UserSchema: Schema = new Schema({
     postId: { type: String, required: true },
     communityId: { type: String, required: true },
     voteValue: { type: Number, required: true }
+  }],
+  savedPosts: [{
+    postId: { type: String, required: true },
+    communityId: { type: String, required: true },
+    postTitle: { type: String, required: true },
+    communityImageURL: { type: String }
   }]
 }, { timestamps: true });
 

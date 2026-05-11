@@ -7,6 +7,8 @@ import connectDB from './config/db';
 import communityRoutes from './routes/communityRoutes';
 import postRoutes from './routes/postRoutes';
 import commentRoutes from './routes/commentRoutes';
+import searchRoutes from './routes/searchRoutes';
+import userRoutes from './routes/userRoutes';
 
 // Load environment variables
 dotenv.config();
@@ -28,6 +30,8 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/communities', communityRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/comments', commentRoutes);
+app.use('/api/search', searchRoutes);
+app.use('/api/users', userRoutes);
 
 app.get('/', (req: Request, res: Response) => {
   res.send('Discussion Platform Backend API');

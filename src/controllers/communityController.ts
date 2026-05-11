@@ -1,16 +1,16 @@
 import { Request, Response } from 'express';
 import Community from '../models/Community';
 import User from '../models/User';
+import Post from '../models/Post';
+import Comment from '../models/Comment';
 
 export const createCommunity = async (req: Request, res: Response) => {
   const { communityName, communityType, userId } = req.body;
-
   try {
     const existingCommunity = await Community.findOne({ name: communityName });
     if (existingCommunity) {
       return res.status(400).json({ message: `Sorry, /r/${communityName} is taken. Try another.` });
     }
-
     const newCommunity = new Community({
       name: communityName,
       creatorId: userId,
@@ -18,23 +18,12 @@ export const createCommunity = async (req: Request, res: Response) => {
       privacyType: communityType,
       adminIds: [userId]
     });
-
     await newCommunity.save();
-
-    // Update user snippets (Assuming user exists or create if not)
     await User.findOneAndUpdate(
       { uid: userId },
-      {
-        $push: {
-          communitySnippets: {
-            communityId: communityName,
-            isAdmin: true
-          }
-        }
-      },
+      { $push: { communitySnippets: { communityId: communityName, isAdmin: true } } },
       { upsert: true }
     );
-
     res.status(201).json(newCommunity);
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
@@ -54,9 +43,7 @@ export const getCommunityData = async (req: Request, res: Response) => {
   const { communityName } = req.params;
   try {
     const community = await Community.findOne({ name: communityName });
-    if (!community) {
-      return res.status(404).json({ message: 'Community not found' });
-    }
+    if (!community) return res.status(404).json({ message: 'Community not found' });
     res.status(200).json(community);
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
@@ -67,25 +54,13 @@ export const joinCommunity = async (req: Request, res: Response) => {
   const { communityId, userId } = req.body;
   try {
     const community = await Community.findOne({ name: communityId });
-    if (!community) {
-      return res.status(404).json({ message: 'Community not found' });
-    }
-
+    if (!community) return res.status(404).json({ message: 'Community not found' });
     community.numberOfMembers += 1;
     await community.save();
-
     await User.findOneAndUpdate(
       { uid: userId },
-      {
-        $push: {
-          communitySnippets: {
-            communityId: communityId,
-            isAdmin: false
-          }
-        }
-      }
+      { $push: { communitySnippets: { communityId: communityId, isAdmin: false } } }
     );
-
     res.status(200).json({ message: 'Joined community successfully' });
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
@@ -96,23 +71,171 @@ export const leaveCommunity = async (req: Request, res: Response) => {
   const { communityId, userId } = req.body;
   try {
     const community = await Community.findOne({ name: communityId });
-    if (!community) {
-      return res.status(404).json({ message: 'Community not found' });
+    if (!community) return res.status(404).json({ message: 'Community not found' });
+    community.numberOfMembers -= 1;
+    await community.save();
+    await User.findOneAndUpdate(
+      { uid: userId },
+      { $pull: { communitySnippets: { communityId: communityId } } }
+    );
+    res.status(200).json({ message: 'Left community successfully' });
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const addCommunityAdmin = async (req: Request, res: Response) => {
+  const { communityId, userId, communityImageURL } = req.body;
+  try {
+    const community = await Community.findOne({ name: communityId });
+    if (!community) return res.status(404).json({ message: 'Community not found' });
+    
+    if (!community.adminIds.includes(userId)) {
+      community.adminIds.push(userId);
     }
 
-    community.numberOfMembers -= 1;
+    const user = await User.findOne({ uid: userId });
+    if (user) {
+      const snippet = user.communitySnippets.find(s => s.communityId === communityId);
+      if (snippet) {
+        snippet.isAdmin = true;
+      } else {
+        user.communitySnippets.push({ communityId, isAdmin: true, imageURL: communityImageURL });
+        community.numberOfMembers += 1;
+      }
+      await user.save();
+    }
+    await community.save();
+    res.status(200).json({ message: 'Admin added successfully' });
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const removeCommunityAdmin = async (req: Request, res: Response) => {
+  const { communityId, userId } = req.body;
+  try {
+    const community = await Community.findOne({ name: communityId });
+    if (!community) return res.status(404).json({ message: 'Community not found' });
+    
+    community.adminIds = community.adminIds.filter(id => id !== userId);
     await community.save();
 
     await User.findOneAndUpdate(
-      { uid: userId },
-      {
-        $pull: {
-          communitySnippets: { communityId: communityId }
-        }
-      }
+      { uid: userId, 'communitySnippets.communityId': communityId },
+      { $set: { 'communitySnippets.$.isAdmin': false } }
     );
 
-    res.status(200).json({ message: 'Left community successfully' });
+    res.status(200).json({ message: 'Admin removed successfully' });
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const deleteCommunity = async (req: Request, res: Response) => {
+  const { communityId } = req.params;
+  try {
+    const community = await Community.findOne({ name: communityId });
+    if (!community) return res.status(404).json({ message: 'Community not found' });
+
+    // Cascading delete
+    await Post.deleteMany({ communityId });
+    await Comment.deleteMany({ communityId });
+    await User.updateMany(
+      {},
+      { $pull: { communitySnippets: { communityId } } }
+    );
+    await Community.deleteOne({ name: communityId });
+
+    res.status(200).json({ message: 'Community and all associated data deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const fetchCommunityAdmins = async (req: Request, res: Response) => {
+  const { communityId } = req.params;
+  try {
+    const community = await Community.findOne({ name: communityId });
+    if (!community) return res.status(404).json({ message: 'Community not found' });
+    
+    const admins = await User.find({ uid: { $in: community.adminIds } });
+    res.status(200).json(admins);
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const fetchCommunityMembers = async (req: Request, res: Response) => {
+  const { communityId } = req.params;
+  try {
+    const members = await User.find({ 'communitySnippets.communityId': communityId });
+    res.status(200).json(members);
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const searchUsersByEmail = async (req: Request, res: Response) => {
+  const { emailQuery } = req.query;
+  try {
+    if (!emailQuery || (emailQuery as string).length < 3) return res.status(200).json([]);
+    const users = await User.find({ email: new RegExp(`^${emailQuery}`, 'i') }).limit(5);
+    res.status(200).json(users);
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const updateCommunityPrivacy = async (req: Request, res: Response) => {
+  const { communityId, privacyType } = req.body;
+  try {
+    const community = await Community.findOneAndUpdate(
+      { name: communityId },
+      { privacyType },
+      { new: true }
+    );
+    if (!community) return res.status(404).json({ message: 'Community not found' });
+    res.status(200).json(community);
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const updateCommunityImage = async (req: Request, res: Response) => {
+  const { communityId, imageURL } = req.body;
+  try {
+    const community = await Community.findOneAndUpdate(
+      { name: communityId },
+      { imageURL },
+      { new: true }
+    );
+    if (!community) return res.status(404).json({ message: 'Community not found' });
+    
+    // Also update snippets in all users
+    await User.updateMany(
+      { 'communitySnippets.communityId': communityId },
+      { $set: { 'communitySnippets.$.imageURL': imageURL } }
+    );
+
+    res.status(200).json(community);
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const removeCommunityMember = async (req: Request, res: Response) => {
+  const { communityId, memberId } = req.body;
+  try {
+    const community = await Community.findOne({ name: communityId });
+    if (!community) return res.status(404).json({ message: 'Community not found' });
+    community.numberOfMembers -= 1;
+    await community.save();
+    await User.findOneAndUpdate(
+      { uid: memberId },
+      { $pull: { communitySnippets: { communityId: communityId } } }
+    );
+    res.status(200).json({ message: 'Member removed successfully' });
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
   }
