@@ -15,6 +15,7 @@ import {
   updateCommunityImage,
   removeCommunityMember 
 } from '../controllers/communityController';
+import { authenticateToken } from '../middlewares/auth';
 
 const router = express.Router();
 
@@ -43,7 +44,7 @@ const router = express.Router();
  *       400:
  *         description: Community already exists
  */
-router.post('/create', createCommunity);
+router.post('/create', authenticateToken, createCommunity);
 
 /**
  * @swagger
@@ -98,7 +99,7 @@ router.get('/:communityName', getCommunityData);
  *       200:
  *         description: Joined successfully
  */
-router.post('/join', joinCommunity);
+router.post('/join', authenticateToken, joinCommunity);
 
 /**
  * @swagger
@@ -121,7 +122,7 @@ router.post('/join', joinCommunity);
  *       200:
  *         description: Left successfully
  */
-router.post('/leave', leaveCommunity);
+router.post('/leave', authenticateToken, leaveCommunity);
 
 /**
  * @swagger
@@ -148,7 +149,7 @@ router.post('/leave', leaveCommunity);
  *       403:
  *         description: Unauthorized
  */
-router.post('/addAdmin', addCommunityAdmin);
+router.post('/addAdmin', authenticateToken, addCommunityAdmin);
 
 /**
  * @swagger
@@ -175,7 +176,7 @@ router.post('/addAdmin', addCommunityAdmin);
  *       403:
  *         description: Unauthorized
  */
-router.post('/removeAdmin', removeCommunityAdmin);
+router.post('/removeAdmin', authenticateToken, removeCommunityAdmin);
 
 /**
  * @swagger
@@ -195,7 +196,7 @@ router.post('/removeAdmin', removeCommunityAdmin);
  *       404:
  *         description: Community not found
  */
-router.delete('/:communityId', deleteCommunity);
+router.delete('/:communityId', authenticateToken, deleteCommunity);
 
 /**
  * @swagger
@@ -272,7 +273,7 @@ router.get('/search/users', searchUsersByEmail);
  *       200:
  *         description: Privacy updated
  */
-router.post('/updatePrivacy', updateCommunityPrivacy);
+router.post('/updatePrivacy', authenticateToken, updateCommunityPrivacy);
 
 /**
  * @swagger
@@ -295,7 +296,7 @@ router.post('/updatePrivacy', updateCommunityPrivacy);
  *       200:
  *         description: Image updated
  */
-router.post('/updateImage', updateCommunityImage);
+router.post('/updateImage', authenticateToken, updateCommunityImage);
 
 /**
  * @swagger
@@ -320,6 +321,6 @@ router.post('/updateImage', updateCommunityImage);
  *       200:
  *         description: Member removed
  */
-router.post('/removeMember', removeCommunityMember);
+router.post('/removeMember', authenticateToken, removeCommunityMember);
 
 export default router;

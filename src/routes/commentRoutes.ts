@@ -5,6 +5,8 @@ import {
   deleteComment 
 } from '../controllers/commentController';
 
+import { authenticateToken } from '../middlewares/auth';
+
 const router = express.Router();
 
 /**
@@ -40,7 +42,7 @@ const router = express.Router();
  *       201:
  *         description: Comment created
  */
-router.post('/create', createComment);
+router.post('/create', authenticateToken, createComment);
 
 /**
  * @swagger
@@ -76,6 +78,6 @@ router.get('/:postId', getComments);
  *       200:
  *         description: Comment deleted
  */
-router.delete('/:commentId', deleteComment);
+router.delete('/:commentId', authenticateToken, deleteComment);
 
 export default router;

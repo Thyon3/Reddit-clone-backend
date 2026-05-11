@@ -2,10 +2,10 @@ import mongoose from 'mongoose';
 
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/discussion_db');
+    const conn = await mongoose.connect('mongodb+srv://thyon:ASNTHY3693@clusterone.zoafuak.mongodb.net/?appName=ClusterOne');
     console.log(`MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
-    console.error(`Error: ${(error as Error).message}`);
+    console.error(`Error In Connecting to Mongodb: ${(error as Error).message}`);
     process.exit(1);
   }
 };

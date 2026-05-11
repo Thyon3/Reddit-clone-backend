@@ -12,6 +12,8 @@ import {
   getCommunityPostVotes
 } from '../controllers/postController';
 
+import { authenticateToken } from '../middlewares/auth';
+
 const router = express.Router();
 
 /**
@@ -48,7 +50,7 @@ const router = express.Router();
  *       201:
  *         description: Post created
  */
-router.post('/create', createPost);
+router.post('/create', authenticateToken, createPost);
 
 /**
  * @swagger
@@ -103,7 +105,7 @@ router.get('/:postId', getPostById);
  *       200:
  *         description: Post deleted
  */
-router.delete('/:postId', deletePost);
+router.delete('/:postId', authenticateToken, deletePost);
 
 /**
  * @swagger
@@ -130,7 +132,7 @@ router.delete('/:postId', deletePost);
  *       200:
  *         description: Vote successful
  */
-router.post('/vote', handlePostVote);
+router.post('/vote', authenticateToken, handlePostVote);
 
 /**
  * @swagger
@@ -159,7 +161,7 @@ router.post('/vote', handlePostVote);
  *       200:
  *         description: Post saved
  */
-router.post('/save', savePost);
+router.post('/save', authenticateToken, savePost);
 
 /**
  * @swagger
@@ -182,7 +184,7 @@ router.post('/save', savePost);
  *       200:
  *         description: Post unsaved
  */
-router.post('/unsave', unsavePost);
+router.post('/unsave', authenticateToken, unsavePost);
 
 /**
  * @swagger

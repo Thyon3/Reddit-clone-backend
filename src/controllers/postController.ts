@@ -3,7 +3,8 @@ import Post from '../models/Post';
 import User from '../models/User';
 
 export const createPost = async (req: Request, res: Response) => {
-  const { communityId, communityImageURL, postData, userId, username, selectedFile } = req.body;
+  const { communityId, communityImageURL, postData, username, selectedFile } = req.body;
+  const userId = (req as any).user?.userId;
   try {
     const newPost = new Post({
       communityId,
@@ -58,7 +59,8 @@ export const deletePost = async (req: Request, res: Response) => {
 };
 
 export const handlePostVote = async (req: Request, res: Response) => {
-  const { postId, userId, voteValue, communityId } = req.body;
+  const { postId, voteValue, communityId } = req.body;
+  const userId = (req as any).user?.userId;
   try {
     const post = await Post.findById(postId);
     if (!post) return res.status(404).json({ message: 'Post not found' });
@@ -93,10 +95,11 @@ export const handlePostVote = async (req: Request, res: Response) => {
 };
 
 export const savePost = async (req: Request, res: Response) => {
-  const { userId, postId, communityId, postTitle, communityImageURL } = req.body;
+  const { postId, communityId, postTitle, communityImageURL } = req.body;
+  const userId = (req as any).user?.userId;
   try {
-    const user = await User.findOneAndUpdate(
-      { uid: userId },
+    const user = await User.findByIdAndUpdate(
+      userId,
       { $push: { savedPosts: { postId, communityId, postTitle, communityImageURL: communityImageURL || "" } } },
       { new: true }
     );
@@ -108,10 +111,11 @@ export const savePost = async (req: Request, res: Response) => {
 };
 
 export const unsavePost = async (req: Request, res: Response) => {
-  const { userId, postId } = req.body;
+  const { postId } = req.body;
+  const userId = (req as any).user?.userId;
   try {
-    const user = await User.findOneAndUpdate(
-      { uid: userId },
+    const user = await User.findByIdAndUpdate(
+      userId,
       { $pull: { savedPosts: { postId } } },
       { new: true }
     );

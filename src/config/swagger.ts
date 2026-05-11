@@ -17,6 +17,14 @@ const options = {
       },
     ],
     components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'JWT Authorization header using the Bearer scheme. Example: "Authorization: Bearer {token}"'
+        }
+      },
       schemas: {
         Community: {
           type: 'object',
@@ -75,11 +83,13 @@ const options = {
           type: 'object',
           properties: {
             _id: { type: 'string' },
+            uid: { type: 'string' },
             email: { type: 'string' },
             displayName: { type: 'string' },
-            profileImageURL: { type: 'string' },
-            joinedCommunities: { type: 'array', items: { type: 'string' } },
-            savedPosts: { type: 'array', items: { type: 'string' } },
+            photoURL: { type: 'string' },
+            communitySnippets: { type: 'array', items: { type: 'object' } },
+            postVotes: { type: 'array', items: { type: 'object' } },
+            savedPosts: { type: 'array', items: { type: 'object' } },
             createdAt: { type: 'string', format: 'date-time' },
             updatedAt: { type: 'string', format: 'date-time' }
           }
@@ -99,7 +109,12 @@ const options = {
           }
         }
       }
-    }
+    },
+    security: [
+      {
+        bearerAuth: [],
+      },
+    ],
   },
   apis: ['./src/routes/*.ts'], // Path to the API docs
 };
@@ -107,6 +122,15 @@ const options = {
 const swaggerSpec = swaggerJsdoc(options);
 
 export const setupSwagger = (app: Express) => {
-  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  const swaggerUiOptions = {
+    explorer: true,
+    swaggerOptions: {
+      persistAuthorization: true,
+    },
+    customCss: '.swagger-ui .topbar { display: none }',
+    customSiteTitle: 'Discussion Platform API Documentation'
+  };
+
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
   console.log('Swagger docs available at http://localhost:5000/api-docs');
 };

@@ -6,6 +6,8 @@ import {
   updateDisplayName 
 } from '../controllers/userController';
 
+import { authenticateToken } from '../middlewares/auth';
+
 const router = express.Router();
 
 /**
@@ -49,7 +51,7 @@ router.get('/:userId', getUserProfile);
  *       200:
  *         description: Image updated
  */
-router.post('/updateImage', updateProfileImage);
+router.post('/updateImage', authenticateToken, updateProfileImage);
 
 /**
  * @swagger
@@ -67,7 +69,7 @@ router.post('/updateImage', updateProfileImage);
  *       200:
  *         description: Image deleted
  */
-router.delete('/deleteImage/:userId', deleteProfileImage);
+router.delete('/deleteImage/:userId', authenticateToken, deleteProfileImage);
 
 /**
  * @swagger
@@ -90,6 +92,6 @@ router.delete('/deleteImage/:userId', deleteProfileImage);
  *       200:
  *         description: Display name updated
  */
-router.post('/updateDisplayName', updateDisplayName);
+router.post('/updateDisplayName', authenticateToken, updateDisplayName);
 
 export default router;

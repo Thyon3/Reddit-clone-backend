@@ -9,6 +9,7 @@ const router = express.Router();
  *   get:
  *     summary: Get preloaded search data (public communities and recent posts)
  *     tags: [Search]
+ *     security: []
  *     responses:
  *       200:
  *         description: Search data

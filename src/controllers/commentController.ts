@@ -3,7 +3,8 @@ import Comment from '../models/Comment';
 import Post from '../models/Post';
 
 export const createComment = async (req: Request, res: Response) => {
-  const { creatorId, creatorDisplayText, communityId, postId, postTitle, text, parentId, depth } = req.body;
+  const { creatorDisplayText, communityId, postId, postTitle, text, parentId, depth } = req.body;
+  const creatorId = (req as any).user?.userId;
 
   try {
     const newComment = new Comment({

@@ -6,7 +6,7 @@ import Comment from '../models/Comment';
 export const getUserProfile = async (req: Request, res: Response) => {
   const { userId } = req.params;
   try {
-    const user = await User.findOne({ uid: userId });
+    const user = await User.findById(userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.status(200).json(user);
   } catch (error) {
@@ -15,10 +15,11 @@ export const getUserProfile = async (req: Request, res: Response) => {
 };
 
 export const updateProfileImage = async (req: Request, res: Response) => {
-  const { userId, imageURL } = req.body;
+  const { imageURL } = req.body;
+  const userId = (req as any).user?.userId;
   try {
-    const user = await User.findOneAndUpdate(
-      { uid: userId },
+    const user = await User.findByIdAndUpdate(
+      userId,
       { photoURL: imageURL },
       { new: true }
     );
@@ -30,10 +31,10 @@ export const updateProfileImage = async (req: Request, res: Response) => {
 };
 
 export const deleteProfileImage = async (req: Request, res: Response) => {
-  const { userId } = req.params;
+  const userId = (req as any).user?.userId;
   try {
-    const user = await User.findOneAndUpdate(
-      { uid: userId },
+    const user = await User.findByIdAndUpdate(
+      userId,
       { photoURL: '' },
       { new: true }
     );
@@ -45,10 +46,11 @@ export const deleteProfileImage = async (req: Request, res: Response) => {
 };
 
 export const updateDisplayName = async (req: Request, res: Response) => {
-  const { userId, newDisplayName } = req.body;
+  const { newDisplayName } = req.body;
+  const userId = (req as any).user?.userId;
   try {
-    const user = await User.findOneAndUpdate(
-      { uid: userId },
+    const user = await User.findByIdAndUpdate(
+      userId,
       { displayName: newDisplayName },
       { new: true }
     );

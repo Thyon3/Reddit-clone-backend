@@ -5,7 +5,8 @@ import Post from '../models/Post';
 import Comment from '../models/Comment';
 
 export const createCommunity = async (req: Request, res: Response) => {
-  const { communityName, communityType, userId } = req.body;
+  const { communityName, communityType } = req.body;
+  const userId = (req as any).user?.userId;
   try {
     const existingCommunity = await Community.findOne({ name: communityName });
     if (existingCommunity) {
@@ -19,8 +20,8 @@ export const createCommunity = async (req: Request, res: Response) => {
       adminIds: [userId]
     });
     await newCommunity.save();
-    await User.findOneAndUpdate(
-      { uid: userId },
+    await User.findByIdAndUpdate(
+      userId,
       { $push: { communitySnippets: { communityId: communityName, isAdmin: true } } },
       { upsert: true }
     );
@@ -51,14 +52,15 @@ export const getCommunityData = async (req: Request, res: Response) => {
 };
 
 export const joinCommunity = async (req: Request, res: Response) => {
-  const { communityId, userId } = req.body;
+  const { communityId } = req.body;
+  const userId = (req as any).user?.userId;
   try {
     const community = await Community.findOne({ name: communityId });
     if (!community) return res.status(404).json({ message: 'Community not found' });
     community.numberOfMembers += 1;
     await community.save();
-    await User.findOneAndUpdate(
-      { uid: userId },
+    await User.findByIdAndUpdate(
+      userId,
       { $push: { communitySnippets: { communityId: communityId, isAdmin: false } } }
     );
     res.status(200).json({ message: 'Joined community successfully' });
@@ -68,14 +70,15 @@ export const joinCommunity = async (req: Request, res: Response) => {
 };
 
 export const leaveCommunity = async (req: Request, res: Response) => {
-  const { communityId, userId } = req.body;
+  const { communityId } = req.body;
+  const userId = (req as any).user?.userId;
   try {
     const community = await Community.findOne({ name: communityId });
     if (!community) return res.status(404).json({ message: 'Community not found' });
     community.numberOfMembers -= 1;
     await community.save();
-    await User.findOneAndUpdate(
-      { uid: userId },
+    await User.findByIdAndUpdate(
+      userId,
       { $pull: { communitySnippets: { communityId: communityId } } }
     );
     res.status(200).json({ message: 'Left community successfully' });
@@ -94,7 +97,7 @@ export const addCommunityAdmin = async (req: Request, res: Response) => {
       community.adminIds.push(userId);
     }
 
-    const user = await User.findOne({ uid: userId });
+    const user = await User.findById(userId);
     if (user) {
       const snippet = user.communitySnippets.find(s => s.communityId === communityId);
       if (snippet) {
@@ -122,7 +125,7 @@ export const removeCommunityAdmin = async (req: Request, res: Response) => {
     await community.save();
 
     await User.findOneAndUpdate(
-      { uid: userId, 'communitySnippets.communityId': communityId },
+      { _id: userId, 'communitySnippets.communityId': communityId },
       { $set: { 'communitySnippets.$.isAdmin': false } }
     );
 
@@ -159,7 +162,7 @@ export const fetchCommunityAdmins = async (req: Request, res: Response) => {
     const community = await Community.findOne({ name: communityId });
     if (!community) return res.status(404).json({ message: 'Community not found' });
     
-    const admins = await User.find({ uid: { $in: community.adminIds } });
+    const admins = await User.find({ _id: { $in: community.adminIds } });
     res.status(200).json(admins);
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
@@ -231,8 +234,8 @@ export const removeCommunityMember = async (req: Request, res: Response) => {
     if (!community) return res.status(404).json({ message: 'Community not found' });
     community.numberOfMembers -= 1;
     await community.save();
-    await User.findOneAndUpdate(
-      { uid: memberId },
+    await User.findByIdAndUpdate(
+      memberId,
       { $pull: { communitySnippets: { communityId: communityId } } }
     );
     res.status(200).json({ message: 'Member removed successfully' });
