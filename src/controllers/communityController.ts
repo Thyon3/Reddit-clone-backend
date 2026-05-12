@@ -59,11 +59,12 @@ export const joinCommunity = async (req: Request, res: Response) => {
     if (!community) return res.status(404).json({ message: 'Community not found' });
     community.numberOfMembers += 1;
     await community.save();
+    const snippet = { communityId: communityId, isAdmin: false, imageURL: community.imageURL || "" };
     await User.findByIdAndUpdate(
       userId,
-      { $push: { communitySnippets: { communityId: communityId, isAdmin: false } } }
+      { $push: { communitySnippets: snippet } }
     );
-    res.status(200).json({ message: 'Joined community successfully' });
+    res.status(200).json(snippet);
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
   }
