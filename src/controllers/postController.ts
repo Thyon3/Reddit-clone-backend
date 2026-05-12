@@ -47,7 +47,8 @@ export const createPost = async (req: Request, res: Response) => {
       linkURL: postData?.linkURL
     });
     await newPost.save();
-    res.status(201).json(newPost);
+    const result = { ...newPost.toObject(), id: newPost._id };
+    res.status(201).json(result);
   } catch (error) {
     console.error("Create Post Error: ", error);
     res.status(500).json({ message: (error as Error).message });
@@ -60,7 +61,8 @@ export const getPosts = async (req: Request, res: Response) => {
     let query = {};
     if (communityId) query = { communityId };
     const posts = await Post.find(query).sort({ createdAt: -1 });
-    res.status(200).json(posts);
+    const result = posts.map(p => ({ ...p.toObject(), id: p._id }));
+    res.status(200).json(result);
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
   }
@@ -71,7 +73,8 @@ export const getPostById = async (req: Request, res: Response) => {
   try {
     const post = await Post.findById(postId);
     if (!post) return res.status(404).json({ message: 'Post not found' });
-    res.status(200).json(post);
+    const result = { ...post.toObject(), id: post._id };
+    res.status(200).json(result);
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
   }

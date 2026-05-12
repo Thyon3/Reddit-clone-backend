@@ -3,7 +3,8 @@ import {
   getUserProfile, 
   updateProfileImage, 
   deleteProfileImage, 
-  updateDisplayName 
+  updateDisplayName,
+  getUserCommunities
 } from '../controllers/userController';
 
 import { authenticateToken } from '../middlewares/auth';
@@ -29,6 +30,26 @@ const router = express.Router();
  *         description: User not found
  */
 router.get('/:userId', getUserProfile);
+
+/**
+ * @swagger
+ * /api/users/{userId}/communities:
+ *   get:
+ *     summary: Get user joined communities
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: List of community snippets
+ *       404:
+ *         description: User not found
+ */
+router.get('/:userId/communities', getUserCommunities);
 
 /**
  * @swagger
