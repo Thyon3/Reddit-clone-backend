@@ -13,6 +13,7 @@ import {
   searchUsersByEmail,
   updateCommunityPrivacy,
   updateCommunityImage,
+  updateCommunityProfile,
   removeCommunityMember 
 } from '../controllers/communityController';
 import { authenticateToken } from '../middlewares/auth';
@@ -296,11 +297,25 @@ router.post('/updatePrivacy', authenticateToken, updateCommunityPrivacy);
  *       200:
  *         description: Image updated
  */
-router.post('/updateImage', authenticateToken, updateCommunityImage);
+import multer from 'multer';
+
+const upload = multer({ storage: multer.memoryStorage() });
 
 /**
  * @swagger
- * /api/communities/removeMember:
+ * /api/communities/updateProfile:
+ *   post:
+ *     summary: Update community profile (image, banner, description)
+ *     tags: [Communities]
+ *     responses:
+ *       200:
+ *         description: Profile updated
+ */
+router.post('/updateProfile', authenticateToken, upload.fields([{ name: 'image', maxCount: 1 }, { name: 'banner', maxCount: 1 }]), updateCommunityProfile);
+
+/**
+ * @swagger
+ * /api/communities/updateImage:
  *   post:
  *     summary: Remove member from community
  *     tags: [Communities]

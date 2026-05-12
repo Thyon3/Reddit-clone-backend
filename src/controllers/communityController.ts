@@ -205,6 +205,8 @@ export const updateCommunityPrivacy = async (req: Request, res: Response) => {
   }
 };
 
+import cloudinary from '../config/cloudinary';
+
 export const updateCommunityImage = async (req: Request, res: Response) => {
   const { communityId, imageURL } = req.body;
   try {
@@ -220,6 +222,52 @@ export const updateCommunityImage = async (req: Request, res: Response) => {
       { 'communitySnippets.communityId': communityId },
       { $set: { 'communitySnippets.$.imageURL': imageURL } }
     );
+
+    res.status(200).json(community);
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const updateCommunityProfile = async (req: Request, res: Response) => {
+  const { communityId, description } = req.body;
+  try {
+    const community = await Community.findOne({ name: communityId });
+    if (!community) return res.status(404).json({ message: 'Community not found' });
+
+    let updatedImageURL = community.imageURL;
+    let updatedBannerURL = community.bannerURL;
+
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+    
+    if (files && files.image && files.image[0]) {
+      const b64 = Buffer.from(files.image[0].buffer).toString('base64');
+      const dataURI = `data:${files.image[0].mimetype};base64,${b64}`;
+      const uploadRes = await cloudinary.uploader.upload(dataURI, { resource_type: 'image' });
+      updatedImageURL = uploadRes.secure_url;
+    }
+    
+    if (files && files.banner && files.banner[0]) {
+      const b64 = Buffer.from(files.banner[0].buffer).toString('base64');
+      const dataURI = `data:${files.banner[0].mimetype};base64,${b64}`;
+      const uploadRes = await cloudinary.uploader.upload(dataURI, { resource_type: 'image' });
+      updatedBannerURL = uploadRes.secure_url;
+    }
+
+    if (description !== undefined) {
+      community.description = description;
+    }
+    community.imageURL = updatedImageURL;
+    community.bannerURL = updatedBannerURL;
+    
+    await community.save();
+
+    if (updatedImageURL !== community.imageURL) {
+      await User.updateMany(
+        { 'communitySnippets.communityId': communityId },
+        { $set: { 'communitySnippets.$.imageURL': updatedImageURL } }
+      );
+    }
 
     res.status(200).json(community);
   } catch (error) {

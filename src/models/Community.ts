@@ -6,6 +6,8 @@ export interface ICommunity extends Document {
   numberOfMembers: number;
   privacyType: 'public' | 'restricted' | 'private';
   imageURL?: string;
+  bannerURL?: string;
+  description?: string;
   adminIds: string[];
 }
 
@@ -19,6 +21,8 @@ const CommunitySchema: Schema = new Schema({
     default: 'public' 
   },
   imageURL: { type: String },
+  bannerURL: { type: String },
+  description: { type: String, default: '' },
   adminIds: [{ type: String }]
 }, { timestamps: true });
 
