@@ -1,25 +1,55 @@
 import { Request, Response } from 'express';
 import Post from '../models/Post';
 import User from '../models/User';
+import cloudinary from '../config/cloudinary';
 
 export const createPost = async (req: Request, res: Response) => {
-  const { communityId, communityImageURL, postData, username, selectedFile } = req.body;
+  let { communityId, communityImageURL, postData, username } = req.body;
   const userId = (req as any).user?.userId;
+  
+  if (typeof postData === 'string') {
+    try {
+      postData = JSON.parse(postData);
+    } catch (e) {
+      // Handle parsing error if necessary
+    }
+  }
+
   try {
+    let uploadedImageURL = postData?.imageURL;
+    let uploadedVideoURL = postData?.videoURL;
+    
+    if (req.file) {
+      const b64 = Buffer.from(req.file.buffer).toString('base64');
+      const dataURI = `data:${req.file.mimetype};base64,${b64}`;
+      const uploadRes = await cloudinary.uploader.upload(dataURI, {
+        resource_type: 'auto',
+      });
+      if (postData?.postType === 'video' || req.file.mimetype.startsWith('video/')) {
+        uploadedVideoURL = uploadRes.secure_url;
+      } else {
+        uploadedImageURL = uploadRes.secure_url;
+      }
+    }
+
     const newPost = new Post({
       communityId,
       communityImageURL: communityImageURL || "",
       creatorId: userId,
       creatorUsername: username,
-      title: postData.title,
-      body: postData.body,
+      title: postData?.title,
+      body: postData?.body,
+      postType: postData?.postType || 'text',
       numberOfComments: 0,
       voteStatus: 0,
-      imageURL: selectedFile ? "dummy_image_url" : ""
+      imageURL: uploadedImageURL,
+      videoURL: uploadedVideoURL,
+      linkURL: postData?.linkURL
     });
     await newPost.save();
     res.status(201).json(newPost);
   } catch (error) {
+    console.error("Create Post Error: ", error);
     res.status(500).json({ message: (error as Error).message });
   }
 };

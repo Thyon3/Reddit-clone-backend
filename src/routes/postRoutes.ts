@@ -13,6 +13,9 @@ import {
 } from '../controllers/postController';
 
 import { authenticateToken } from '../middlewares/auth';
+import multer from 'multer';
+
+const upload = multer({ storage: multer.memoryStorage() });
 
 const router = express.Router();
 
@@ -46,11 +49,12 @@ const router = express.Router();
  *                 type: string
  *               selectedFile:
  *                 type: string
+ *                 format: binary
  *     responses:
  *       201:
  *         description: Post created
  */
-router.post('/create', authenticateToken, createPost);
+router.post('/create', authenticateToken, upload.single('file'), createPost);
 
 /**
  * @swagger
