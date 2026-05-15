@@ -4,7 +4,9 @@ import {
   updateProfileImage, 
   deleteProfileImage, 
   updateDisplayName,
-  getUserCommunities
+  updateDisplayName,
+  getUserCommunities,
+  updateUserSettings
 } from '../controllers/userController';
 
 import { authenticateToken } from '../middlewares/auth';
@@ -117,5 +119,26 @@ router.delete('/deleteImage/:userId', authenticateToken, deleteProfileImage);
  *         description: Display name updated
  */
 router.post('/updateDisplayName', authenticateToken, updateDisplayName);
+
+/**
+ * @swagger
+ * /api/users/updateSettings:
+ *   post:
+ *     summary: Update user settings
+ *     tags: [Users]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               settings:
+ *                 type: object
+ *     responses:
+ *       200:
+ *         description: Settings updated
+ */
+router.post('/updateSettings', authenticateToken, updateUserSettings);
 
 export default router;

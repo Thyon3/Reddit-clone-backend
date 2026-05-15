@@ -94,3 +94,35 @@ export const getUserCommunities = async (req: Request, res: Response) => {
     res.status(500).json({ message: (error as Error).message });
   }
 };
+export const updateUserSettings = async (req: Request, res: Response) => {
+  const { settings } = req.body;
+  const userId = (req as any).user?.userId;
+
+  try {
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    // Deep merge settings
+    if (settings) {
+      if (settings.account) user.settings.account = { ...user.settings.account, ...settings.account };
+      if (settings.profile) user.settings.profile = { ...user.settings.profile, ...settings.profile };
+      if (settings.privacy) user.settings.privacy = { ...user.settings.privacy, ...settings.privacy };
+      if (settings.preferences) user.settings.preferences = { ...user.settings.preferences, ...settings.preferences };
+      if (settings.notifications) {
+        if (settings.notifications.activity) {
+          user.settings.notifications.activity = { ...user.settings.notifications.activity, ...settings.notifications.activity };
+          delete settings.notifications.activity;
+        }
+        user.settings.notifications = { ...user.settings.notifications, ...settings.notifications };
+      }
+    }
+
+    user.markModified('settings');
+    await user.save();
+
+    res.status(200).json(user);
+  } catch (error) {
+    console.error("Update User Settings Error: ", error);
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
