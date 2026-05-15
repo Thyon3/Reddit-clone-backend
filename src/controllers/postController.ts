@@ -110,7 +110,7 @@ export const handlePostVote = async (req: Request, res: Response) => {
     const post = await Post.findById(postId);
     if (!post) return res.status(404).json({ message: 'Post not found' });
 
-    const user = await User.findOne({ uid: userId });
+    const user = await User.findById(userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
     const existingVote = user.postVotes.find(v => v.postId === postId);
@@ -174,7 +174,7 @@ export const unsavePost = async (req: Request, res: Response) => {
 export const getSavedPosts = async (req: Request, res: Response) => {
   const { userId } = req.params;
   try {
-    const user = await User.findOne({ uid: userId });
+    const user = await User.findById(userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.status(200).json(user.savedPosts);
   } catch (error) {
@@ -185,7 +185,7 @@ export const getSavedPosts = async (req: Request, res: Response) => {
 export const getPostVotes = async (req: Request, res: Response) => {
   const { userId } = req.params;
   try {
-    const user = await User.findOne({ uid: userId });
+    const user = await User.findById(userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.status(200).json(user.postVotes);
   } catch (error) {
@@ -196,7 +196,7 @@ export const getPostVotes = async (req: Request, res: Response) => {
 export const getCommunityPostVotes = async (req: Request, res: Response) => {
   const { userId, communityId } = req.params;
   try {
-    const user = await User.findOne({ uid: userId });
+    const user = await User.findById(userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
     const votes = user.postVotes.filter(v => v.communityId === communityId);
     res.status(200).json(votes);
@@ -210,7 +210,7 @@ export const getFollowingPosts = async (req: Request, res: Response) => {
   if (!userId) return res.status(401).json({ message: 'Unauthorized' });
 
   try {
-    const user = await User.findOne({ uid: userId });
+    const user = await User.findById(userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
     const communityIds = user.communitySnippets.map(s => s.communityId);
