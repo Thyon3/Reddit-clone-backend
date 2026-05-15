@@ -9,6 +9,7 @@ export interface IComment extends Document {
   text: string;
   parentId?: string;
   depth: number;
+  creatorPhotoURL?: string;
 }
 
 const CommentSchema: Schema = new Schema({
@@ -19,7 +20,8 @@ const CommentSchema: Schema = new Schema({
   postTitle: { type: String, required: true },
   text: { type: String, required: true },
   parentId: { type: String, index: true },
-  depth: { type: Number, default: 0 }
+  depth: { type: Number, default: 0 },
+  creatorPhotoURL: { type: String }
 }, { timestamps: true });
 
 export default mongoose.model<IComment>('Comment', CommentSchema);

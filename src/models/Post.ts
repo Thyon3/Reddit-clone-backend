@@ -13,6 +13,7 @@ export interface IPost extends Document {
   videoURL?: string;
   linkURL?: string;
   communityImageURL?: string;
+  creatorPhotoURL?: string;
 }
 
 const PostSchema: Schema = new Schema({
@@ -27,7 +28,8 @@ const PostSchema: Schema = new Schema({
   imageURL: { type: String },
   videoURL: { type: String },
   linkURL: { type: String },
-  communityImageURL: { type: String }
+  communityImageURL: { type: String },
+  creatorPhotoURL: { type: String }
 }, { timestamps: true });
 
 export default mongoose.model<IPost>('Post', PostSchema);

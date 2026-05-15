@@ -37,6 +37,7 @@ export const createPost = async (req: Request, res: Response) => {
       communityImageURL: communityImageURL || "",
       creatorId: userId,
       creatorUsername: username,
+      creatorPhotoURL: user?.photoURL,
       title: postData?.title,
       body: postData?.body,
       postType: postData?.postType || 'text',
@@ -50,7 +51,8 @@ export const createPost = async (req: Request, res: Response) => {
     const result = { 
       ...newPost.toObject(), 
       id: newPost._id,
-      createTime: newPost.createdAt
+      createTime: newPost.createdAt,
+      creatorPhotoURL: newPost.creatorPhotoURL
     };
     res.status(201).json(result);
   } catch (error) {
@@ -68,7 +70,8 @@ export const getPosts = async (req: Request, res: Response) => {
     const result = posts.map(p => ({ 
       ...p.toObject(), 
       id: p._id,
-      createTime: p.createdAt
+      createTime: p.createdAt,
+      creatorPhotoURL: p.creatorPhotoURL
     }));
     res.status(200).json(result);
   } catch (error) {
@@ -84,7 +87,8 @@ export const getPostById = async (req: Request, res: Response) => {
     const result = { 
       ...post.toObject(), 
       id: post._id,
-      createTime: post.createdAt
+      createTime: post.createdAt,
+      creatorPhotoURL: post.creatorPhotoURL
     };
     res.status(200).json(result);
   } catch (error) {
@@ -223,7 +227,8 @@ export const getFollowingPosts = async (req: Request, res: Response) => {
     const result = posts.map(p => ({ 
       ...p.toObject(), 
       id: p._id,
-      createTime: p.createdAt
+      createTime: p.createdAt,
+      creatorPhotoURL: p.creatorPhotoURL
     }));
     res.status(200).json(result);
   } catch (error) {

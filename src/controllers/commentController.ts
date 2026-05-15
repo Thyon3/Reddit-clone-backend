@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import Comment from '../models/Comment';
 import Post from '../models/Post';
+import User from '../models/User';
 
 export const createComment = async (req: Request, res: Response) => {
   const { creatorDisplayText, communityId, postId, postTitle, text, parentId, depth } = req.body;
@@ -11,15 +12,19 @@ export const createComment = async (req: Request, res: Response) => {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
+    const user = await User.findById(creatorId);
+    const creatorPhotoURL = user?.photoURL;
+
     const newComment = new Comment({
       creatorId,
-      creatorDisplayText: creatorDisplayText || 'Anonymous',
+      creatorDisplayText: creatorDisplayText || user?.displayName || 'Anonymous',
       communityId,
       postId,
       postTitle: postTitle || 'Untitled Post',
       text,
       parentId: parentId || undefined,
-      depth: depth || 0
+      depth: depth || 0,
+      creatorPhotoURL
     });
 
     await newComment.save();
@@ -39,6 +44,7 @@ export const createComment = async (req: Request, res: Response) => {
       text: newComment.text,
       parentId: newComment.parentId,
       depth: newComment.depth,
+      creatorPhotoURL: newComment.creatorPhotoURL,
       createdAt: newComment.createdAt
     });
   } catch (error) {
@@ -61,6 +67,7 @@ export const getComments = async (req: Request, res: Response) => {
       text: c.text,
       parentId: c.parentId,
       depth: c.depth,
+      creatorPhotoURL: c.creatorPhotoURL,
       createdAt: c.createdAt
     }));
     res.status(200).json(mappedComments);
