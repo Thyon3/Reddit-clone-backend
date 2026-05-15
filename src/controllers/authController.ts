@@ -56,6 +56,9 @@ export const registerUser = async (req: Request, res: Response) => {
         email: user.email,
         displayName: user.displayName,
         photoURL: user.photoURL,
+        communitySnippets: user.communitySnippets || [],
+        postVotes: user.postVotes || [],
+        savedPosts: user.savedPosts || [],
       },
     });
   } catch (error) {
@@ -107,6 +110,9 @@ export const loginUser = async (req: Request, res: Response) => {
         email: user.email,
         displayName: user.displayName,
         photoURL: user.photoURL,
+        communitySnippets: user.communitySnippets || [],
+        postVotes: user.postVotes || [],
+        savedPosts: user.savedPosts || [],
       },
     });
   } catch (error) {

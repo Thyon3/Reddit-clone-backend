@@ -9,7 +9,8 @@ import {
   unsavePost,
   getSavedPosts,
   getPostVotes,
-  getCommunityPostVotes
+  getCommunityPostVotes,
+  getFollowingPosts
 } from '../controllers/postController';
 
 import { authenticateToken } from '../middlewares/auth';
@@ -72,6 +73,22 @@ router.post('/create', authenticateToken, upload.single('file'), createPost);
  *         description: List of posts
  */
 router.get('/all', getPosts);
+
+/**
+ * @swagger
+ * /api/posts/following:
+ *   get:
+ *     summary: Get recent posts from communities the user is following
+ *     tags: [Posts]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of posts
+ *       401:
+ *         description: Unauthorized
+ */
+router.get('/following', authenticateToken, getFollowingPosts);
 
 /**
  * @swagger

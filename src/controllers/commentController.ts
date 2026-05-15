@@ -7,14 +7,18 @@ export const createComment = async (req: Request, res: Response) => {
   const creatorId = (req as any).user?.userId;
 
   try {
+    if (!text || !postId || !communityId) {
+      return res.status(400).json({ message: 'Missing required fields' });
+    }
+
     const newComment = new Comment({
       creatorId,
-      creatorDisplayText,
+      creatorDisplayText: creatorDisplayText || 'Anonymous',
       communityId,
       postId,
-      postTitle,
+      postTitle: postTitle || 'Untitled Post',
       text,
-      parentId,
+      parentId: parentId || undefined,
       depth: depth || 0
     });
 
@@ -25,8 +29,20 @@ export const createComment = async (req: Request, res: Response) => {
       $inc: { numberOfComments: 1 }
     });
 
-    res.status(201).json(newComment);
+    res.status(201).json({
+      id: newComment._id,
+      creatorId: newComment.creatorId,
+      creatorDisplayText: newComment.creatorDisplayText,
+      communityId: newComment.communityId,
+      postId: newComment.postId,
+      postTitle: newComment.postTitle,
+      text: newComment.text,
+      parentId: newComment.parentId,
+      depth: newComment.depth,
+      createdAt: newComment.createdAt
+    });
   } catch (error) {
+    console.error("createComment error:", error);
     res.status(500).json({ message: (error as Error).message });
   }
 };
@@ -35,7 +51,19 @@ export const getComments = async (req: Request, res: Response) => {
   const { postId } = req.params;
   try {
     const comments = await Comment.find({ postId }).sort({ createdAt: -1 });
-    res.status(200).json(comments);
+    const mappedComments = comments.map(c => ({
+      id: c._id,
+      creatorId: c.creatorId,
+      creatorDisplayText: c.creatorDisplayText,
+      communityId: c.communityId,
+      postId: c.postId,
+      postTitle: c.postTitle,
+      text: c.text,
+      parentId: c.parentId,
+      depth: c.depth,
+      createdAt: c.createdAt
+    }));
+    res.status(200).json(mappedComments);
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
   }
