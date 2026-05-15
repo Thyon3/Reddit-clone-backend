@@ -8,6 +8,9 @@ import {
 } from '../controllers/userController';
 
 import { authenticateToken } from '../middlewares/auth';
+import multer from 'multer';
+
+const upload = multer({ storage: multer.memoryStorage() });
 
 const router = express.Router();
 
@@ -72,7 +75,7 @@ router.get('/:userId/communities', getUserCommunities);
  *       200:
  *         description: Image updated
  */
-router.post('/updateImage', authenticateToken, updateProfileImage);
+router.post('/updateImage', authenticateToken, upload.single('image'), updateProfileImage);
 
 /**
  * @swagger
