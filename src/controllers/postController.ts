@@ -32,12 +32,17 @@ export const createPost = async (req: Request, res: Response) => {
       }
     }
 
+    let userDoc = null;
+    if (userId) {
+      userDoc = await User.findById(userId);
+    }
+
     const newPost = new Post({
       communityId,
       communityImageURL: communityImageURL || "",
       creatorId: userId,
       creatorUsername: username,
-      creatorPhotoURL: user?.photoURL,
+      creatorPhotoURL: userDoc?.photoURL,
       title: postData?.title,
       body: postData?.body,
       postType: postData?.postType || 'text',
@@ -180,7 +185,25 @@ export const getSavedPosts = async (req: Request, res: Response) => {
   try {
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    res.status(200).json(user.savedPosts);
+    
+    const postIds = user.savedPosts.map(sp => sp.postId);
+    const posts = await Post.find({ _id: { $in: postIds } });
+
+    // Return in reverse chronological order based on when they were saved
+    const sortedPosts = user.savedPosts.reverse().map(sp => {
+      const p = posts.find(p => p._id.toString() === sp.postId);
+      if (p) {
+        return {
+          ...p.toObject(),
+          id: p._id,
+          createTime: p.createdAt,
+          creatorPhotoURL: p.creatorPhotoURL
+        };
+      }
+      return null;
+    }).filter(p => p !== null);
+
+    res.status(200).json(sortedPosts);
   } catch (error) {
     res.status(500).json({ message: (error as Error).message });
   }

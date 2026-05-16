@@ -32,8 +32,13 @@ export const createCommunity = async (req: Request, res: Response) => {
 };
 
 export const getCommunities = async (req: Request, res: Response) => {
+  const { search } = req.query;
   try {
-    const communities = await Community.find();
+    let query = {};
+    if (search) {
+      query = { name: { $regex: new RegExp(search as string, 'i') } };
+    }
+    const communities = await Community.find(query);
     // Always expose community name as `id` for consistent frontend usage.
     // All join/leave/snippet operations use name as the identifier.
     const result = communities.map((c) => ({

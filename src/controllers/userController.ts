@@ -99,27 +99,49 @@ export const updateUserSettings = async (req: Request, res: Response) => {
   const userId = (req as any).user?.userId;
 
   try {
-    const user = await User.findById(userId);
-    if (!user) return res.status(404).json({ message: 'User not found' });
+    if (!settings) return res.status(400).json({ message: 'No settings provided' });
 
-    // Deep merge settings
-    if (settings) {
-      if (settings.account) user.settings.account = { ...user.settings.account, ...settings.account };
-      if (settings.profile) user.settings.profile = { ...user.settings.profile, ...settings.profile };
-      if (settings.privacy) user.settings.privacy = { ...user.settings.privacy, ...settings.privacy };
-      if (settings.preferences) user.settings.preferences = { ...user.settings.preferences, ...settings.preferences };
-      if (settings.notifications) {
-        if (settings.notifications.activity) {
-          user.settings.notifications.activity = { ...user.settings.notifications.activity, ...settings.notifications.activity };
-          delete settings.notifications.activity;
+    // Build update object using dot notation for deep updates
+    const updateObj: any = {};
+    if (settings.account) {
+      Object.keys(settings.account).forEach(key => {
+        updateObj[`settings.account.${key}`] = settings.account[key];
+      });
+    }
+    if (settings.profile) {
+      Object.keys(settings.profile).forEach(key => {
+        updateObj[`settings.profile.${key}`] = settings.profile[key];
+      });
+    }
+    if (settings.privacy) {
+      Object.keys(settings.privacy).forEach(key => {
+        updateObj[`settings.privacy.${key}`] = settings.privacy[key];
+      });
+    }
+    if (settings.preferences) {
+      Object.keys(settings.preferences).forEach(key => {
+        updateObj[`settings.preferences.${key}`] = settings.preferences[key];
+      });
+    }
+    if (settings.notifications) {
+      Object.keys(settings.notifications).forEach(key => {
+        if (key === 'activity') {
+          Object.keys(settings.notifications.activity).forEach(actKey => {
+            updateObj[`settings.notifications.activity.${actKey}`] = settings.notifications.activity[actKey];
+          });
+        } else {
+          updateObj[`settings.notifications.${key}`] = settings.notifications[key];
         }
-        user.settings.notifications = { ...user.settings.notifications, ...settings.notifications };
-      }
+      });
     }
 
-    user.markModified('settings');
-    await user.save();
+    const user = await User.findByIdAndUpdate(
+      userId,
+      { $set: updateObj },
+      { new: true, runValidators: false } // Avoid full doc validation
+    );
 
+    if (!user) return res.status(404).json({ message: 'User not found' });
     res.status(200).json(user);
   } catch (error) {
     console.error("Update User Settings Error: ", error);
