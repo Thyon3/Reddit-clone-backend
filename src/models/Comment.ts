@@ -10,6 +10,8 @@ export interface IComment extends Document {
   parentId?: string;
   depth: number;
   creatorPhotoURL?: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 const CommentSchema: Schema = new Schema({

@@ -4,7 +4,6 @@ import {
   updateProfileImage, 
   deleteProfileImage, 
   updateDisplayName,
-  updateDisplayName,
   getUserCommunities,
   updateUserSettings
 } from '../controllers/userController';

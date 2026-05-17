@@ -14,6 +14,8 @@ export interface IPost extends Document {
   linkURL?: string;
   communityImageURL?: string;
   creatorPhotoURL?: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 const PostSchema: Schema = new Schema({
