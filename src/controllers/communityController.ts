@@ -54,8 +54,9 @@ export const getCommunities = async (req: Request, res: Response) => {
 export const getCommunityData = async (req: Request, res: Response) => {
   const { communityName } = req.params;
   try {
+    const escapedName = communityName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const community = await Community.findOne({ 
-      name: { $regex: new RegExp(`^${communityName}$`, 'i') } 
+      name: { $regex: new RegExp(`^${escapedName}$`, 'i') } 
     });
     if (!community) return res.status(404).json({ message: 'Community not found' });
     const result = { ...community.toObject(), id: community.name };
