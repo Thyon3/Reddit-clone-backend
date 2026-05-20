@@ -1,5 +1,6 @@
 import express from 'express';
 import { registerUser, loginUser, getCurrentUser } from '../controllers/authController';
+import { authenticateToken } from '../middlewares/auth';
 
 const router = express.Router();
 
@@ -158,6 +159,6 @@ router.post('/login', loginUser);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get('/me', getCurrentUser);
+router.get('/me', authenticateToken, getCurrentUser);
 
 export default router;

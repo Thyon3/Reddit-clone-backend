@@ -148,3 +148,76 @@ export const updateUserSettings = async (req: Request, res: Response) => {
     res.status(500).json({ message: (error as Error).message });
   }
 };
+
+export const getUserProfileByUsername = async (req: Request, res: Response) => {
+  const username = req.params.username as string;
+  try {
+    let user = await User.findOne({
+      $or: [
+        { displayName: username },
+        { email: new RegExp(`^${username}@`, 'i') }
+      ]
+    });
+    
+    if (!user) {
+      if (username.match(/^[0-9a-fA-F]{24}$/)) {
+        user = await User.findById(username);
+      }
+    }
+    
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.status(200).json(user);
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const getUserPosts = async (req: Request, res: Response) => {
+  const username = req.params.username as string;
+  try {
+    const user = await User.findOne({
+      $or: [
+        { displayName: username },
+        { email: new RegExp(`^${username}@`, 'i') }
+      ]
+    });
+    
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    
+    const posts = await Post.find({ creatorId: user._id.toString() }).sort({ createdAt: -1 });
+    const result = posts.map(p => ({ 
+      ...p.toObject(), 
+      id: p._id,
+      createTime: p.createdAt,
+      creatorPhotoURL: p.creatorPhotoURL
+    }));
+    
+    res.status(200).json(result);
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
+export const getUserComments = async (req: Request, res: Response) => {
+  const username = req.params.username as string;
+  try {
+    const user = await User.findOne({
+      $or: [
+        { displayName: username },
+        { email: new RegExp(`^${username}@`, 'i') }
+      ]
+    });
+    
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    
+    const comments = await Comment.find({ creatorId: user._id.toString() }).sort({ createdAt: -1 });
+    res.status(200).json(comments);
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+

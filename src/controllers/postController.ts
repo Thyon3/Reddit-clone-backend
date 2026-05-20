@@ -67,11 +67,17 @@ export const createPost = async (req: Request, res: Response) => {
 };
 
 export const getPosts = async (req: Request, res: Response) => {
-  const { communityId } = req.query;
+  const { communityId, sort } = req.query;
   try {
     let query = {};
     if (communityId) query = { communityId };
-    const posts = await Post.find(query).sort({ createdAt: -1 });
+    
+    let sortObj: any = { createdAt: -1 };
+    if (sort === 'popular') {
+      sortObj = { voteStatus: -1, numberOfComments: -1, createdAt: -1 };
+    }
+
+    const posts = await Post.find(query).sort(sortObj);
     const result = posts.map(p => ({ 
       ...p.toObject(), 
       id: p._id,
