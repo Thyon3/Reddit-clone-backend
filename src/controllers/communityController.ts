@@ -52,7 +52,7 @@ export const getCommunities = async (req: Request, res: Response) => {
 };
 
 export const getCommunityData = async (req: Request, res: Response) => {
-  const { communityName } = req.params;
+  const communityName = req.params.communityName as string;
   try {
     const escapedName = communityName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const community = await Community.findOne({ 
@@ -257,13 +257,14 @@ export const updateCommunityImage = async (req: Request, res: Response) => {
 };
 
 export const updateCommunityProfile = async (req: Request, res: Response) => {
-  const { communityId, description } = req.body;
+  const { communityId, description, deleteImage, deleteBanner } = req.body;
   try {
     const community = await Community.findOne({ name: communityId });
     if (!community) return res.status(404).json({ message: 'Community not found' });
 
-    let updatedImageURL = community.imageURL;
-    let updatedBannerURL = community.bannerURL;
+    const originalImageURL = community.imageURL;
+    let updatedImageURL = deleteImage === 'true' ? '' : community.imageURL;
+    let updatedBannerURL = deleteBanner === 'true' ? '' : community.bannerURL;
 
     const files = req.files as { [fieldname: string]: Express.Multer.File[] };
     
@@ -289,7 +290,7 @@ export const updateCommunityProfile = async (req: Request, res: Response) => {
     
     await community.save();
 
-    if (updatedImageURL !== community.imageURL) {
+    if (updatedImageURL !== originalImageURL) {
       await User.updateMany(
         { 'communitySnippets.communityId': communityId },
         { $set: { 'communitySnippets.$.imageURL': updatedImageURL } }

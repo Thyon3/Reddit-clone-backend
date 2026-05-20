@@ -5,7 +5,10 @@ import {
   deleteProfileImage, 
   updateDisplayName,
   getUserCommunities,
-  updateUserSettings
+  updateUserSettings,
+  getUserProfileByUsername,
+  getUserPosts,
+  getUserComments
 } from '../controllers/userController';
 
 import { authenticateToken } from '../middlewares/auth';
@@ -139,5 +142,9 @@ router.post('/updateDisplayName', authenticateToken, updateDisplayName);
  *         description: Settings updated
  */
 router.post('/updateSettings', authenticateToken, updateUserSettings);
+
+router.get('/profile/:username', getUserProfileByUsername);
+router.get('/profile/:username/posts', getUserPosts);
+router.get('/profile/:username/comments', getUserComments);
 
 export default router;
